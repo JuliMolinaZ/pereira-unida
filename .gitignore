@@ -43,3 +43,19 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+node_modules/
+.next/
+.turbo/
+__pycache__/
+.pytest_cache/
+.parcel-cache/
+.cxx/
+.env
+.env.*
+*.p12
+*.pfx
+*.keystore
+*.jks
+*-key.json
+*serviceaccount*.json
+*.backup

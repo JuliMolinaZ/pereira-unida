@@ -73,7 +73,7 @@ Agrega las mismas variables de entorno del proyecto de Vercel (Settings → Envi
 
 ## API pública (único camino para consumir o enviar datos)
 
-`/api/public/v1/ayudas` y `/api/public/v1/ayudantes` exponen en JSON las solicitudes de ayuda y las ofertas de ayuda activas (`GET`), y permiten registrar nuevas desde una app aliada (`POST`). Documentación interactiva (Swagger UI) en **`/docs/api`**, con spec OpenAPI en `/api/public/v1/openapi.json`.
+`/api/public/v1/ayudas`, `/api/public/v1/ayudantes` y `/api/public/v1/acopio` exponen en JSON las solicitudes de ayuda, las ofertas de ayuda activas y los centros de acopio (`GET`), y permiten registrar nuevos desde una app aliada (`POST`). A diferencia de los otros dos, `/acopio` sí incluye `contact` en la respuesta: un centro de acopio es una organización/punto físico, no una persona, y ese dato ya es público sin key en `/api/offline-kit`. Documentación interactiva (Swagger UI) en **`/docs/api`**, con spec OpenAPI en `/api/public/v1/openapi.json`.
 
 Desde la migración `20260817010000_lock_down_rls.sql` (ver "Notas de seguridad"), la base de datos de Pereira Unida **no tiene ningún otro acceso público de lectura/escritura en bloque**: esta API, con key, es el único camino soportado para que un tercero consuma o envíe datos.
 

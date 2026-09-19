@@ -45,6 +45,10 @@ const spec = {
       name: "Servicios",
       description: "Daños de energía, postes, agua, gas e internet para cuadrillas.",
     },
+    {
+      name: "Acopio",
+      description: "Centros de acopio: ubicación, horario, contacto y qué les falta/sobra.",
+    },
   ],
   paths: {
     "/api/public/v1/ayudas": {
@@ -388,6 +392,88 @@ const spec = {
         },
       },
     },
+    "/api/public/v1/acopio": {
+      get: {
+        tags: ["Acopio"],
+        summary: "Listar centros de acopio",
+        description:
+          "A diferencia de /ayudas y /ayudantes, la respuesta sí incluye `contact`: un centro de acopio " +
+          "es una organización/punto físico, no una persona, y ese dato ya es público sin key en " +
+          "/api/offline-kit.",
+        parameters: [
+          { name: "municipio", in: "query", schema: { type: "string" } },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", default: 100, maximum: 200 },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "OK",
+            headers: rateLimitHeaderSchemas,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: { type: "array", items: { $ref: "#/components/schemas/Acopio" } },
+                    count: { type: "integer" },
+                    generated_at: { type: "string", format: "date-time" },
+                  },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "429": { $ref: "#/components/responses/TooManyRequests" },
+        },
+      },
+      post: {
+        tags: ["Acopio"],
+        summary: "Registrar un centro de acopio",
+        description:
+          "Publica un centro de acopio nuevo a nombre de tu app. Mismo modelo de confianza y rate limit " +
+          "que POST /ayudas (equivale a publicar desde la web salteando el PIN de organizadores).",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/CreateAcopio" },
+              example: {
+                name: "Parroquia San José",
+                address: "Cra 6 con Calle 19",
+                description: "Recibe donaciones de 8am a 5pm.",
+                municipality: "Pereira",
+                department: "Risaralda",
+                supplies_needed: ["Agua", "Cobijas"],
+                open_hours: "8am - 5pm",
+                contact: "3001234567",
+                lat: 4.8087,
+                lng: -75.6906,
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Creado",
+            headers: rateLimitHeaderSchemas,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { data: { $ref: "#/components/schemas/Acopio" } },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "429": { $ref: "#/components/responses/TooManyRequests" },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -545,6 +631,41 @@ const spec = {
             type: "string",
             description: "Opcional. Nunca se devuelve en ningún GET — solo se usa dentro de la propia app.",
           },
+        },
+      },
+      Acopio: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          name: { type: "string" },
+          address: { type: "string" },
+          description: { type: "string" },
+          municipality: { type: "string" },
+          department: { type: "string", nullable: true },
+          supplies_needed: { type: "array", items: { type: "string" } },
+          supplies_surplus: { type: "array", items: { type: "string" } },
+          open_hours: { type: "string" },
+          contact: { type: "string" },
+          photo_urls: { type: "array", items: { type: "string", format: "uri" } },
+          lat: { type: "number", nullable: true },
+          lng: { type: "number", nullable: true },
+        },
+      },
+      CreateAcopio: {
+        type: "object",
+        required: ["name", "address", "municipality", "contact", "lat", "lng"],
+        properties: {
+          name: { type: "string", maxLength: 160 },
+          address: { type: "string", maxLength: 200 },
+          description: { type: "string", maxLength: 500 },
+          municipality: { type: "string", description: "Nombre exacto de un municipio colombiano." },
+          department: { type: "string" },
+          supplies_needed: { type: "array", items: { type: "string", maxLength: 40 }, maxItems: 12 },
+          supplies_surplus: { type: "array", items: { type: "string", maxLength: 40 }, maxItems: 12 },
+          open_hours: { type: "string", maxLength: 80 },
+          contact: { type: "string", maxLength: 80, description: "WhatsApp/teléfono del centro. Es público (no personal)." },
+          lat: { type: "number" },
+          lng: { type: "number" },
         },
       },
     },

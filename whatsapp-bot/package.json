@@ -1,0 +1,27 @@
+{
+  "name": "pereiraunida-whatsapp-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Worker independiente (WhatsApp/Baileys + OpenAI) para Pereira Unida. No corre en Vercel: se despliega 24/7 aparte y consume /api/public/v1/* del monorepo.",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@builderbot/bot": "^1.2.13",
+    "@builderbot/provider-baileys": "^1.2.13",
+    "dotenv": "^16.4.5",
+    "openai": "^4.68.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.3"
+  },
+  "overrides": {
+    "baileys": "7.0.0-rc14",
+    "sharp": "0.35.3"
+  }
+}

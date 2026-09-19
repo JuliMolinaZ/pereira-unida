@@ -1,5 +1,5 @@
 import "server-only";
-import type { HelpOffer, Report } from "./types";
+import type { CollectionPoint, HelpOffer, Report } from "./types";
 
 /**
  * API pública para que otras apps consuman ("ayudas"/"ayudantes", solo
@@ -257,5 +257,74 @@ export interface CreateAyudanteBody {
   phone: string;
   municipality: string;
   department: string;
+}
+
+export interface PublicAcopio {
+  id: string;
+  name: string;
+  address: string;
+  description: string;
+  municipality: string;
+  department: string | null;
+  supplies_needed: string[];
+  supplies_surplus: string[];
+  open_hours: string;
+  /** A diferencia de contact_phone/phone (personas), acá es a propósito
+   * público: un centro de acopio es una organización/punto físico, no una
+   * persona — ya se expone sin key en /api/offline-kit. */
+  contact: string;
+  photo_urls: string[];
+  lat: number | null;
+  lng: number | null;
+}
+
+export function toPublicAcopio(point: CollectionPoint): PublicAcopio {
+  return {
+    id: point.id,
+    name: point.name,
+    address: point.address,
+    description: point.description ?? "",
+    municipality: point.municipality,
+    department: point.department ?? null,
+    supplies_needed: point.supplies_needed,
+    supplies_surplus: point.supplies_surplus,
+    open_hours: point.open_hours,
+    contact: point.contact,
+    photo_urls: point.photo_urls ?? [],
+    lat: point.lat,
+    lng: point.lng,
+  };
+}
+
+export interface CreateAcopioBody {
+  name: string;
+  address: string;
+  description: string;
+  municipality: string;
+  department: string;
+  supplies_needed: string[];
+  supplies_surplus: string[];
+  open_hours: string;
+  contact: string;
+  lat: number;
+  lng: number;
+}
+
+/** Misma regla que parseSupplyList/normalizeSupplyArray en app/actions.ts:
+ * texto libre (no un enum), recortado y deduplicado. */
+export function normalizePublicSupplyList(items: unknown): string[] {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of items) {
+    const item = String(raw ?? "").trim().slice(0, 40);
+    if (!item) continue;
+    const key = item.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+    if (out.length >= 12) break;
+  }
+  return out;
 }
 
