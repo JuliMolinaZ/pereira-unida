@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "schedules": {
     "farewell": {
-      "schedule": "0 9 15 12 *",
+      "schedule": "0 9 14 12 *",
       "timezone": "America/Bogota",
       "path": "/api/cron/farewell",
       "requestMethod": "GET"
