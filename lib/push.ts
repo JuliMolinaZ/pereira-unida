@@ -1,6 +1,7 @@
 import "server-only";
 import webpush from "web-push";
 import { getPrivilegedSupabaseClient } from "./supabase/privileged";
+import { APP_CLOSED } from "./closure";
 
 /**
  * Notificaciones push (Web Push estándar, VAPID) para "alguien pidió ayuda
@@ -62,6 +63,8 @@ export async function notifySubscribers(
   municipality: string | null,
   payload: PushPayload
 ): Promise<void> {
+  // App cerrada: ninguna notificación por eventos, nunca más.
+  if (APP_CLOSED) return;
   if (!ensureConfigured()) return;
 
   try {
@@ -169,4 +172,54 @@ export async function notifyAllSubscribers(
     console.error("notifyAllSubscribers error:", err instanceof Error ? err.message : err);
     return { sent: 0, expired: 0 };
   }
+}
+
+/**
+ * Despedida: la ÚLTIMA notificación de Pereira Unida. Toma todas las
+ * suscripciones, las BORRA primero (así un segundo disparo del cron no
+ * encuentra a nadie y nunca se duplica) y después envía el mensaje. Tras
+ * esto no queda ningún dispositivo suscrito: no vuelve a llegar nada.
+ */
+export async function sendFarewellAndUnsubscribeAll(
+  payload: PushPayload
+): Promise<{ sent: number; failed: number; removed: number }> {
+  if (!ensureConfigured()) return { sent: 0, failed: 0, removed: 0 };
+
+  const client = getPrivilegedSupabaseClient();
+  const { data, error } = await client
+    .from("push_subscriptions")
+    .select("id, endpoint, p256dh, auth, last_notified_at")
+    .limit(5000);
+  if (error || !data || data.length === 0) return { sent: 0, failed: 0, removed: 0 };
+
+  const rows = data as SubscriptionRow[];
+  const { error: deleteError } = await client
+    .from("push_subscriptions")
+    .delete()
+    .in("id", rows.map((row) => row.id));
+  if (deleteError) {
+    // Sin poder borrar no enviamos: preferimos no notificar a notificar dos veces.
+    console.error("farewell: no se pudieron borrar las suscripciones:", deleteError.message);
+    return { sent: 0, failed: 0, removed: 0 };
+  }
+
+  const body = JSON.stringify(payload);
+  let sent = 0;
+  let failed = 0;
+  await Promise.all(
+    rows.map(async (row) => {
+      try {
+        await webpush.sendNotification(
+          { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
+          body,
+          { TTL: 60 * 60 * 24, urgency: "normal" }
+        );
+        sent += 1;
+      } catch {
+        failed += 1;
+      }
+    })
+  );
+
+  return { sent, failed, removed: rows.length };
 }

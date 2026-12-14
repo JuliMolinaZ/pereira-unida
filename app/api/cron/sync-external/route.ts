@@ -1,3 +1,4 @@
+import { APP_CLOSED } from "@/lib/closure";
 import { runExternalSync } from "@/lib/externalSync";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,9 @@ export const maxDuration = 60;
  * variable está configurada: `Authorization: Bearer <CRON_SECRET>`.
  */
 export async function GET(request: Request) {
+  if (APP_CLOSED) {
+    return Response.json({ error: "Sincronización apagado: la app está cerrada." }, { status: 410 });
+  }
   const expected = process.env.CRON_SECRET;
   if (!expected) {
     return Response.json(

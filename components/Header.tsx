@@ -1,5 +1,6 @@
 "use client";
 
+import { APP_CLOSED } from "@/lib/closure";
 import { useState } from "react";
 import { MapPin, Phone, Search, X } from "lucide-react";
 import BrandMark from "./BrandMark";
@@ -92,8 +93,12 @@ export default function Header({
           </span>
         </label>
 
-        <InstallButton />
-        <NotificationsOptIn municipality={municipality} department={department} />
+        {APP_CLOSED ? null : (
+          <>
+            <InstallButton />
+            <NotificationsOptIn municipality={municipality} department={department} />
+          </>
+        )}
 
         <div className="relative shrink-0">
           <button

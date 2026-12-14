@@ -65,6 +65,7 @@ import { verifyTurnstileToken } from "@/lib/turnstile";
 import { sanitizeFreeText } from "@/lib/sanitize";
 import { DEFAULT_DEPARTMENT, EJE_CAFETERO_BBOX, inColombia, isKnownCityName } from "@/lib/regions";
 import { parseMonthlyRent } from "@/lib/rentals";
+import { APP_CLOSED, CLOSED_MESSAGE } from "@/lib/closure";
 
 const VALID_CATEGORIES: ReportCategory[] = [
   "alimentos",
@@ -567,6 +568,7 @@ function timingSafeStringEqual(a: string, b: string): boolean {
 export async function createReport(
   formData: FormData
 ): Promise<ActionResult<Report>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   const title = sanitizeFreeText(String(formData.get("title") ?? "").trim());
   const description = sanitizeFreeText(String(formData.get("description") ?? "").trim());
   const category = String(formData.get("category") ?? "") as ReportCategory;
@@ -669,6 +671,7 @@ export async function updateReportStatus(
   reportId: string,
   newStatus: ReportStatus
 ): Promise<ActionResult> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!reportId) return { success: false, error: "reportId es requerido." };
   if (!VALID_STATUS.includes(newStatus))
     return { success: false, error: "Estado inválido." };
@@ -701,6 +704,7 @@ export async function updateReportStatus(
  * reporte si estaba cerrado y marca last_confirmed_at.
  */
 export async function confirmReportActive(reportId: string): Promise<ActionResult> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!reportId) return { success: false, error: "reportId es requerido." };
 
   const sb = getPrivilegedSupabaseOrError();
@@ -744,6 +748,7 @@ export async function addComment(
   author: string,
   content: string
 ): Promise<ActionResult<Comment>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   const trimmedContent = sanitizeFreeText(content.trim().slice(0, 280));
   const trimmedAuthor = author.trim() || "Anónimo";
 
@@ -887,10 +892,13 @@ export async function getHomeData(
   // demorar esta respuesta. El candado en external_sync_state hace que de
   // los cientos de visitas que llaman getHomeData(), solo una cada pocos
   // minutos haga trabajo real (ver lib/externalSync.ts).
-  after(() => {
-    void scheduleExternalSync();
-    void autoResolveStaleReports();
-  });
+  // App cerrada (lib/closure.ts): el archivo queda congelado tal cual.
+  if (!APP_CLOSED) {
+    after(() => {
+      void scheduleExternalSync();
+      void autoResolveStaleReports();
+    });
+  }
 
   const applyZone = <T extends { eq: (col: string, val: string) => T }>(
     query: T,
@@ -1147,6 +1155,7 @@ export async function getNationalOverview(): Promise<NationalOverview> {
 export async function registerPersonStatus(
   formData: FormData
 ): Promise<ActionResult<PeopleStatus>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   const fullName = String(formData.get("full_name") ?? "").trim();
   const documentId = String(formData.get("document_id") ?? "").trim();
   const place = parseCityFields(formData);
@@ -1296,6 +1305,7 @@ export async function updatePersonStatus(
   id: string,
   newStatus: PersonStatus
 ): Promise<ActionResult<PeopleStatus>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!id || !UUID_RE.test(id))
     return { success: false, error: "Identificador inválido." };
   if (!VALID_PERSON_STATUS.includes(newStatus))
@@ -1390,6 +1400,7 @@ export async function isAcopioEnabled(): Promise<boolean> {
 export async function createClosedRoad(
   formData: FormData
 ): Promise<ActionResult<ClosedRoad>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   const name = String(formData.get("name") ?? "").trim();
   const reason = String(formData.get("reason") ?? "") as ClosedRoadReason;
   const note = String(formData.get("note") ?? "").trim();
@@ -1468,6 +1479,7 @@ export async function getServiceOutages(): Promise<ServiceOutage[]> {
 export async function createServiceOutage(
   formData: FormData
 ): Promise<ActionResult<ServiceOutage>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   const service = String(formData.get("service") ?? "") as ServiceKind;
   const severity = String(formData.get("severity") ?? "") as ServiceOutageSeverity;
   const description = sanitizeFreeText(String(formData.get("description") ?? "").trim());
@@ -1551,6 +1563,7 @@ export async function updateServiceOutageStatus(
   id: string,
   status: ServiceOutageStatus
 ): Promise<ActionResult<ServiceOutage>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!UUID_RE.test(id)) return { success: false, error: "Reporte inválido." };
   if (!VALID_OUTAGE_STATUSES.includes(status)) {
     return { success: false, error: "Estado inválido." };
@@ -1585,6 +1598,7 @@ export async function updateServiceOutageStatus(
 export async function reopenClosedRoad(
   id: string
 ): Promise<ActionResult<ClosedRoad>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!UUID_RE.test(id)) return { success: false, error: "Vía inválida." };
 
   const sb = getPrivilegedSupabaseOrError();
@@ -1608,6 +1622,7 @@ export async function reopenClosedRoad(
 export async function createHelpOffer(
   formData: FormData
 ): Promise<ActionResult<HelpOffer>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   const fullName = String(formData.get("full_name") ?? "").trim();
   const skill = String(formData.get("skill") ?? "") as HelpSkill;
   const description = sanitizeFreeText(String(formData.get("description") ?? "").trim());
@@ -1676,6 +1691,7 @@ export async function createHelpOffer(
 }
 
 export async function hideHelpOffer(id: string): Promise<ActionResult<HelpOffer>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!UUID_RE.test(id)) return { success: false, error: "Oferta inválida." };
 
   const sb = getPrivilegedSupabaseOrError();
@@ -1704,6 +1720,7 @@ export async function hideHelpOffer(id: string): Promise<ActionResult<HelpOffer>
 export async function createCollectionPoint(
   formData: FormData
 ): Promise<ActionResult<CollectionPoint>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   const pin = String(formData.get("pin") ?? "");
   const isOrganizer = pin.length > 0 && matchesAcopioSecret(pin);
   if (pin.length > 0 && !isOrganizer) {
@@ -1804,6 +1821,7 @@ export async function updateCollectionPointBalance(
   suppliesNeeded: string[],
   suppliesSurplus: string[]
 ): Promise<ActionResult<CollectionPoint>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!UUID_RE.test(id)) return { success: false, error: "Centro inválido." };
   if (pin.length > 0 && !matchesAcopioSecret(pin)) {
     return { success: false, error: "PIN incorrecto." };
@@ -1935,6 +1953,7 @@ export async function getRentals(): Promise<Rental[]> {
 }
 
 export async function createRental(formData: FormData): Promise<ActionResult<Rental>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   const neighborhood = String(formData.get("neighborhood") ?? "").trim();
   const address = String(formData.get("address") ?? "").trim();
   const propertyType = String(formData.get("property_type") ?? "").trim();
@@ -2045,6 +2064,7 @@ export async function importRentals(
   pin: string,
   rows: RentalImportRow[]
 ): Promise<ActionResult<{ created: number; skipped: number; withoutPin: number }>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!matchesAcopioSecret(pin)) {
     return { success: false, error: "PIN incorrecto." };
   }
@@ -2163,6 +2183,7 @@ function foldDup(value: string): string {
 }
 
 export async function hideRental(id: string): Promise<ActionResult<Rental>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   return updateRentalStatus(id, "ocupada");
 }
 
@@ -2170,6 +2191,7 @@ export async function updateRentalStatus(
   id: string,
   status: RentalStatus
 ): Promise<ActionResult<Rental>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!UUID_RE.test(id)) return { success: false, error: "Vivienda inválida." };
   if (status !== "disponible" && status !== "ocupada" && status !== "ocultada") {
     return { success: false, error: "Estado inválido." };
@@ -2236,6 +2258,7 @@ export async function addRentalComment(
   author: string,
   content: string
 ): Promise<ActionResult<Comment>> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   const trimmedContent = sanitizeFreeText(content.trim().slice(0, 280));
   const trimmedAuthor = author.trim() || "Anónimo";
   if (!UUID_RE.test(rentalId)) return { success: false, error: "Vivienda inválida." };
@@ -2287,6 +2310,7 @@ export interface PushSubscriptionInput {
 
 /** ¿Están configuradas las VAPID keys? Si no, el botón de activar push ni se muestra. */
 export async function isPushNotificationsEnabled(): Promise<boolean> {
+  if (APP_CLOSED) return false;
   return isPushConfigured();
 }
 
@@ -2296,6 +2320,7 @@ export async function savePushSubscription(
   municipality: string | null,
   department: string | null
 ): Promise<ActionResult> {
+  if (APP_CLOSED) return { success: false, error: CLOSED_MESSAGE };
   if (!subscription?.endpoint || !subscription.keys?.p256dh || !subscription.keys?.auth) {
     return { success: false, error: "Suscripción inválida." };
   }

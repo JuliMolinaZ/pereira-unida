@@ -1,3 +1,4 @@
+import { APP_CLOSED } from "@/lib/closure";
 import { buildDailyDigestPayload } from "@/lib/dailyDigest";
 import { notifyAllSubscribers } from "@/lib/push";
 
@@ -12,6 +13,9 @@ export const maxDuration = 60;
  * app/api/cron/sync-external/route.ts, mismo patrón).
  */
 export async function GET(request: Request) {
+  if (APP_CLOSED) {
+    return Response.json({ error: "Resumen diario apagado: la app está cerrada." }, { status: 410 });
+  }
   const expected = process.env.CRON_SECRET;
   if (!expected) {
     return Response.json(

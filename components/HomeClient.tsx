@@ -68,6 +68,7 @@ import ErrorBoundary from "./ErrorBoundary";
 import ServiceOutages from "./ServiceOutages";
 import ServiceOutageModal from "./ServiceOutageModal";
 import NotificationsPrompt from "./NotificationsPrompt";
+import { APP_CLOSED } from "@/lib/closure";
 import OfflineBanner from "./OfflineBanner";
 import { isInAppBrowser } from "@/lib/device";
 import { isCriticalMedicine } from "@/lib/medicine";
@@ -374,9 +375,11 @@ export default function HomeClient({
     const saved = readSavedCity();
     const chosen = readCityChosen();
     setCity(saved);
-    setNeedsCity(!chosen);
+    // App cerrada (lib/closure.ts): nada de preguntar la ciudad encima del
+    // mensaje de despedida; se recorre Pereira por defecto.
+    setNeedsCity(!chosen && !APP_CLOSED);
     setZoneReady(true);
-    if (!chosen) {
+    if (!chosen && !APP_CLOSED) {
       const openPicker = () => setPickerOpen(true);
       const delay = isInAppBrowser() ? 1400 : 500;
       const timer = window.setTimeout(openPicker, delay);
@@ -1254,10 +1257,12 @@ export default function HomeClient({
         />
       </div>
 
-      <NotificationsPrompt
-        municipality={zoneQueryFor(city).municipality ?? null}
-        department={zoneQueryFor(city).department ?? null}
-      />
+      {APP_CLOSED ? null : (
+        <NotificationsPrompt
+          municipality={zoneQueryFor(city).municipality ?? null}
+          department={zoneQueryFor(city).department ?? null}
+        />
+      )}
 
       <div
         className={cn(

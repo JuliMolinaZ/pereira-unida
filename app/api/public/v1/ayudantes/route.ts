@@ -1,3 +1,4 @@
+import { APP_CLOSED, CLOSED_MESSAGE } from "@/lib/closure";
 import { tryCreateServerSupabaseClient } from "@/lib/supabase/server";
 import { getPrivilegedSupabaseOrError } from "@/lib/supabase/privileged";
 import {
@@ -99,6 +100,9 @@ export async function GET(request: Request) {
  * la respuesta ni en ningún GET posterior.
  */
 export async function POST(request: Request) {
+  if (APP_CLOSED) {
+    return Response.json({ error: { code: "closed", message: CLOSED_MESSAGE } }, { status: 410 });
+  }
   const auth = checkPublicApiAuth(request);
   if (!auth.ok) {
     return publicApiError(auth.code, auth.error, auth.status);

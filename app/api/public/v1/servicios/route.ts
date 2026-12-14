@@ -1,3 +1,4 @@
+import { APP_CLOSED, CLOSED_MESSAGE } from "@/lib/closure";
 import { revalidatePath } from "next/cache";
 import { tryCreateServerSupabaseClient } from "@/lib/supabase/server";
 import { getPrivilegedSupabaseOrError } from "@/lib/supabase/privileged";
@@ -201,6 +202,9 @@ interface CreateServicioBody {
  * en el mapa — sin eso no hay forma de que una cuadrilla lo encuentre.
  */
 export async function POST(request: Request) {
+  if (APP_CLOSED) {
+    return Response.json({ error: { code: "closed", message: CLOSED_MESSAGE } }, { status: 410 });
+  }
   const auth = checkPublicApiAuth(request);
   if (!auth.ok) {
     return publicApiError(auth.code, auth.error, auth.status);
@@ -308,6 +312,9 @@ export async function POST(request: Request) {
  * alguien lo marque desde la web pública.
  */
 export async function PATCH(request: Request) {
+  if (APP_CLOSED) {
+    return Response.json({ error: { code: "closed", message: CLOSED_MESSAGE } }, { status: 410 });
+  }
   const auth = checkPublicApiAuth(request);
   if (!auth.ok) {
     return publicApiError(auth.code, auth.error, auth.status);

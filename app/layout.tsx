@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Archivo, Fraunces } from "next/font/google";
 import PwaRegister from "@/components/PwaRegister";
+import FarewellOverlay from "@/components/FarewellOverlay";
+import { APP_CLOSED } from "@/lib/closure";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -22,7 +24,7 @@ const fraunces = Fraunces({
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pereiraunida.com";
 const SITE_DESCRIPTION =
-  "Coordina y solicita ayuda ciudadana en tiempo real en Pereira y Dosquebradas tras una emergencia: alimentos, herramientas, medicinas, voluntariado, red familiar y puntos de acopio.";
+  "Gracias, Pereira. Miles de vecinos se unieron para ayudar tras el terremoto. Pereira Unida cerró operaciones y queda abierta como recuerdo de lo que hicimos juntos.";
 
 function originFromEnv(value: string | undefined): string | null {
   if (!value) return null;
@@ -39,7 +41,7 @@ const supabaseOrigin = originFromEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Pereira Unida — Ayuda ciudadana en emergencia",
+  title: "Pereira Unida — Gracias, Pereira",
   description: SITE_DESCRIPTION,
   manifest: "/manifest.webmanifest",
   icons: {
@@ -91,6 +93,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Script>
         {children}
         <PwaRegister />
+        {APP_CLOSED ? <FarewellOverlay /> : null}
       </body>
     </html>
   );

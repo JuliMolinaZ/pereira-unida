@@ -6,6 +6,7 @@
 const CACHE_VERSION = "pereiraunida-v5";
 const OFFLINE_URL = "/offline.html";
 const OFFLINE_KIT = "/api/offline-kit";
+const FAREWELL_TAG = "pereiraunida-despedida";
 const PRECACHE_URLS = [OFFLINE_URL, "/icon.svg", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -63,6 +64,27 @@ self.addEventListener("push", (event) => {
     payload = event.data ? event.data.json() : {};
   } catch {
     payload = { title: "Pereira Unida", body: event.data ? event.data.text() : "" };
+  }
+
+  // Despedida: última notificación de Pereira Unida. Se muestra sin botón
+  // de "Ver en el mapa" y el dispositivo se da de baja solo, para que no
+  // vuelva a llegar nada nunca más.
+  if (payload.tag === FAREWELL_TAG) {
+    event.waitUntil(
+      self.registration
+        .showNotification(payload.title || "Gracias, Pereira", {
+          body: payload.body || "",
+          icon: "/icon-192.png",
+          badge: "/icon-192.png",
+          tag: FAREWELL_TAG,
+          vibrate: [60, 30, 60],
+          data: { url: payload.url || "/" },
+        })
+        .then(() => self.registration.pushManager.getSubscription())
+        .then((sub) => (sub ? sub.unsubscribe() : undefined))
+        .catch(() => undefined)
+    );
+    return;
   }
 
   event.waitUntil(
