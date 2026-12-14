@@ -968,6 +968,11 @@ export async function getHomeData(
         .select("*")
         .order("synced_at", { ascending: false })
         .limit(EXTERNAL_ROW_LIMIT);
+      // App cerrada: las ayudas externas quedaron con status "cerrada"; no se
+      // muestran como pedidos abiertos.
+      if (APP_CLOSED && table === "external_ayudas") {
+        query = query.or("status.is.null,status.neq.cerrada");
+      }
       if (scopeExternalToEjeCafetero) {
         query = query
           .gte("lat", EJE_CAFETERO_BBOX.south)
